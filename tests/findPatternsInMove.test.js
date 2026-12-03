@@ -102,3 +102,56 @@ t.test('should yield each match of a shape once', t => {
   )
   t.end()
 })
+
+t.test('should use the match function of a library pattern', t => {
+  let board = boardWithStones([
+    [3, 0, 1],
+    [4, 0, -1],
+  ])
+  let custom = {
+    name: 'Custom',
+    vertices: [],
+    match: (data, vertex) =>
+      data[vertex[1]][vertex[0]] === 1
+        ? [{symmetryIndex: 0, invert: false, anchors: [vertex], vertices: []}]
+        : [],
+  }
+  let hane = require('../library').find(({name}) => name === 'Hane')
+  let results = [
+    ...boardmatcher.findPatternsInMove(board, 1, [4, 1], {
+      library: [custom, hane],
+    }),
+  ]
+
+  t.same(
+    results.map(({pattern}) => pattern.name),
+    ['Atari', 'Custom', 'Hane'],
+  )
+  t.equal(results[1].pattern, custom)
+  t.end()
+})
+
+t.test('should yield every result of a match function', t => {
+  let match = {symmetryIndex: 0, invert: false, anchors: [], vertices: []}
+  let custom = {name: 'Custom', vertices: [], match: () => [match, match]}
+
+  t.same(names(data.empty, 1, [9, 9], {library: [custom]}), [
+    'Custom',
+    'Custom',
+    'Tengen',
+  ])
+  t.end()
+})
+
+t.test('should not call match functions for a take', t => {
+  let custom = {
+    name: 'Custom',
+    vertices: [],
+    match: () => {
+      throw new Error('called')
+    },
+  }
+
+  t.same(names(data.unfinished, -1, [2, 7], {library: [custom]}), ['Take'])
+  t.end()
+})
